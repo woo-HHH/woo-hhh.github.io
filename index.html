@@ -4,7 +4,14 @@
 .spot,.sign{cursor:pointer;outline:none}.sign:hover,.sign:focus-visible{filter:brightness(1.1) drop-shadow(0 0 5px #fff6c4)}.spot:hover .pin path,.spot:focus-visible .pin path{fill:#e0425e}
 .pin,.ring,.wheel,.body{transform-box:fill-box}.pin{animation:pin 2.4s ease-in-out infinite}.ring{transform-origin:center;animation:ring 2.4s ease-out infinite}.wheel{transform-origin:center;animation:turn 14s ease-in-out infinite}.lift{animation:lift 16s ease-in-out infinite}.body{transform-origin:50% 96%;animation:br 3.6s ease-in-out infinite}
 @keyframes pin{50%{transform:translateY(-6px)}}@keyframes ring{from{transform:scale(.8);opacity:1}to{transform:scale(1.35);opacity:0}}@keyframes turn{40%,60%{transform:rotate(180deg)}}@keyframes lift{0%,12%{transform:translateY(0)}45%,60%{transform:translateY(503px)}95%,100%{transform:translateY(0)}}@keyframes br{50%{transform:scaleY(1.005)}}
-body:not(.cast) :is(.body,.say){display:none}body.cast .spot:has(.body) .pin{display:none}@media(prefers-reduced-motion:reduce){svg *{animation:none!important}}
+/* 동작: 숨쉬기 엇박자 (되돌리려면 이 블록만 삭제) */
+.body[href="#a-의사"]{animation-delay:0s}.body[href="#a-설계도"]{animation-delay:-1.5s}.body[href="#a-서류가방"]{animation-delay:-3s}.body[href="#a-금장단추"]{animation-delay:-.9s}.body[href="#a-간호"]{animation-delay:-2.4s}.body[href="#a-책든이"]{animation-delay:-.3s}.body[href="#a-검은정장"]{animation-delay:-1.8s}.body[href="#a-정비사"]{animation-delay:-3.3s}.body[href="#a-하늘재킷"]{animation-delay:-1.2s}.body[href="#a-연구원"]{animation-delay:-2.7s}.body[href="#a-궁수"]{animation-delay:-.6s}.body[href="#a-헤드폰"]{animation-delay:-2.1s}
+/* 끝: 숨쉬기 엇박자 */
+/* 동작: 호버·포커스 들림 (되돌리려면 이 블록만 삭제). 숨쉬기는 transform, 들림은 translate·scale 속성이라 서로 덮어쓰지 않는다. 클릭은 움직이지 않는 투명 rect가 받고, 그림이 rect보다 넓은 4명은 rect를 그림 폭까지 넓힌다 */
+.body{pointer-events:none;transition:translate .2s ease-out,scale .2s ease-out}.spot:is(:hover,:focus-visible) .body{translate:0 -4px;scale:1.04}
+.body[href="#a-서류가방"]+rect{width:94px}.body[href="#a-설계도"]+rect{width:99px}.body[href="#a-궁수"]+rect{width:134px}.body[href="#a-연구원"]+rect{x:1135px;width:95px}
+/* 끝: 호버·포커스 들림 */
+body:not(.cast) :is(.body,.say){display:none}body.cast .spot:has(.body) .pin{display:none}@media(prefers-reduced-motion:reduce){svg *{animation:none!important}.spot .body{transition:none!important;translate:none!important;scale:none!important}}
 @media(max-width:760px){#map{overflow-x:auto}#map svg{width:920px}}
 dialog{border:0;padding:0;margin:auto;width:min(620px,94vw);max-height:86dvh;border-radius:20px;background:#fffaf2;color:inherit;box-shadow:0 20px 60px #1d104066}dialog::backdrop{background:#241a4088}
 .tx{padding:26px 28px;overflow:auto;max-height:86dvh}h1{margin:0 70px 0 0;font-size:26px}.dep{color:#7a6a92;font-size:14px}.big{font-size:34px;font-weight:800;color:#d43f62;line-height:1.4}h2{font-size:15px;margin:18px 0 2px;color:#5b4a86}p{margin:2px 0;overflow-wrap:anywhere}#x{position:absolute;right:16px;top:14px;border:0;background:#5b4a86;color:#fff;border-radius:10px;padding:7px 14px;font:inherit;cursor:pointer}
