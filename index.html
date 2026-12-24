@@ -121,7 +121,7 @@ const route = (from, to, self) => {
 const say = [...svg.querySelectorAll('g.spot.say')];
 for (const e of svg.querySelectorAll('g.spot[data-p]:not(.say)')) {
   const [x, y, z, sx, sy] = e.dataset.p.split(',').map(Number), n = e.dataset.n, lb = say.find(q => q.dataset.n === n), b = lb.getBBox();
-  const a = { n, who: e.dataset.who, room: !!e.dataset.room, el: e, lb, box: [b.x, b.y, b.width, b.height], hx: x, hy: y, hz: z, sx, sy, x, y, z, flip: 1, clip: 'idle', ct: R(0, 3), tilt: 0, hop: 0, sq: 0, todo: [], path: null, d: 0, last: -R(0, 30), idle: R(0, 2), ph: R(0, 9), lx: 0, ly: 0, acts: {}, dist: 0 };
+  const a = { n, who: e.dataset.who, room: !!e.dataset.room, el: e, lb, box: [b.x, b.y, b.width, b.height], hx: x, hy: y, hz: z, sx, sy, x, y, z, flip: 1, clip: 'idle', ct: R(0, 3), todo: [], path: null, d: 0, last: -R(0, 30), idle: R(2, 20), ph: R(0, 9), lx: 0, ly: 0, acts: {}, dist: 0 };
   actors.push(a); byN[n] = a;
   for (const q of [e, lb]) { q.addEventListener('pointerenter', () => { a.hover = 1; a.ct = 0; }); q.addEventListener('pointerleave', () => { a.hover = 0; }); }
 }
@@ -134,61 +134,63 @@ const RATE = { idle: 4.6, face1: 3.2, face2: 3.2, joy: 5.4, act1: 3.6, act2: 3.6
 const LINE = { 'ㅊㅊ': ['좋았어!', '결정했어요', '차근차근'], 'ㅅㄴㄹㅇ': ['번쩍!', '이거다!', '왜 그럴까?'], 'ㅇㄱ': ['실험 성공!', '다시 확인!', '퐁!'], '콘텐츠': ['촬영 시작!', '큐!', '찰칵'], '현금': ['잘 지켜요', '반짝반짝', '딱 맞네'], '스카우터': ['소식 왔어요!', '저기 봐요', '출동!'] }, HAPPY = ['좋은 하루!', '힘내요!', '반가워요', '고마워요', '최고!', '오늘도 화이팅', '우와!', '커피 한 잔?'];
 
 // ───── 할 일: [무엇, 값…]을 차례로 한다
-const act = (clip, sec, o = {}) => ['act', clip, sec, o], run = f => ['run', f];
+const act = (clip, sec) => ['act', clip, sec], run = f => ['run', f];
 const bubble = (a, t, sec = 1.8) => { a.say = t; a.sayT = sec; a.say0 = sec; };
 // 표정마다 머리 위에 뜨는 감정 표시: ! 놀람, ? 고민, heart 설렘, z 졸음, star 반짝, sweat 당황, note 신남
 const EMO = { 의사: ['!', '?'], 간호: ['heart', 'z'], 검은정장: ['star', 'heart'], 정비사: ['note', 'star'], 하늘재킷: ['star', 'z'], 설계도: ['?', 'sweat'], 관리사: ['note', '!'], 금장단추: ['star', '!'], 책든이: ['heart', 'z'], 연구원: ['star', 'sweat'], 헤드폰: ['note', '!'], 서류가방: ['star', 'heart'], 궁수: ['star', 'heart'] };
 const emote = (a, k, sec = 2.2) => { a.emo = k; a.emoT = a.emo0 = sec; }, face = (a, i) => [run(() => emote(a, EMO[a.who]?.[i - 1] ?? 'star')), act('face' + i, 2)];
-const idleActs = a => { const r = rnd(), t = LINE[a.n]; if (rnd() < .35) bubble(a, pick(t ?? HAPPY)); if (a.n === '현금') { if (rnd() < .5) burst(...P(3.5, .8, 60), 'coin', 7); } if (a.n === 'ㅇㄱ' && rnd() < .5) burst(...P(14.3, 1.35, 90), 'puff', 9); if (a.n === 'ㅅㄴㄹㅇ' && rnd() < .5) a.bulb = 1.8; if (a.n === '콘텐츠' && rnd() < .5) { a.notes = 2.5; flash = .5; } if (a.n === '스카우터' && rnd() < .5) ping = 2.4;
+const idleActs = a => { const r = rnd(), t = LINE[a.n]; if (rnd() < .35) bubble(a, pick(t ?? HAPPY)); if (a.n === '현금') { if (rnd() < .5) burst(...P(3.5, .8, 60), 'coin', 7); } if (a.n === 'ㅇㄱ' && rnd() < .5) burst(...P(14.3, 1.35, 90), 'puff', 9); if (a.n === 'ㅅㄴㄹㅇ' && rnd() < .5) a.bulb = 2.2; if (a.n === '콘텐츠' && rnd() < .5) { a.notes = 2.5; flash = .5; } if (a.n === '스카우터' && rnd() < .5) ping = 2.4;
   // 같은 것을 잇달아 하지 않고, 덜 해 본 것부터 고른다. 직업 동작 뒤에 표정이 이어지기도 한다
-  const L = [['act1', () => [act('act1', 2.4), ...(r < .4 ? face(a, 1) : [])]], ['act2', () => [act('act2', 2.4), ...(r < .4 ? face(a, 2) : [])]], ['face1', () => face(a, 1)], ['face2', () => face(a, 2)], ['hi', () => [act('hi', 1.6)]], ['joy', () => [act('joy', 1.5, { hop: .6 })]]].filter(([k]) => k !== a.did).sort((u, v) => (a.acts[u[0]] ?? 0) - (a.acts[v[0]] ?? 0) + (rnd() - .5) * 2.2);
+  const L = [['act1', () => [act('act1', 2.4), ...(r < .4 ? face(a, 1) : [])]], ['act2', () => [act('act2', 2.4), ...(r < .4 ? face(a, 2) : [])]], ['face1', () => face(a, 1)], ['face2', () => face(a, 2)], ['hi', () => [act('hi', 1.6)]], ['joy', () => [act('joy', 1.5)]]].filter(([k]) => k !== a.did).sort((u, v) => (a.acts[u[0]] ?? 0) - (a.acts[v[0]] ?? 0) + (rnd() - .5) * 2.2);
   a.did = L[0][0]; return L[0][1](); };
 // 아무도 걷지 않는다(사령관 2026-12-25 새벽: 걷는 모션은 모두 빼고 동작·표정만 풍부하게). 대신 옆 사람에게 반응하고 다 같이 어울린다
 const calm = a => !a.busy && !a.hover && !a.todo.some(j => j[0] !== 'act');
 const react = () => { const L = actors.filter(calm); if (L.length < 2) return; const a = pick(L), b = L.filter(q => q !== a).sort((u, v) => hy(u.x - a.x, u.y - a.y) - hy(v.x - a.x, v.y - a.y))[0], k = pick([['act2', 1], ['joy', 2], ['face1', 1], ['face2', 2]]); a.busy = b.busy = T + 14; const free1 = q => run(() => { q.busy = 0; }); a.todo = [['face', b], ...(k[0].startsWith('face') ? face(a, +k[0][4]) : [act(k[0], 2)]), ['turn', 1], free1(a)]; b.todo = [['wait', .9], ['face', a], run(() => bubble(b, pick(['오!', '멋져요!', '하하!', '귀여워요', '역시!', '짝짝짝']))), ...face(b, k[1]), ['turn', 1], free1(b)]; };
-const ripple = () => { const k = pick(['joy', 'hi', 'face1']); for (const a of actors) if (calm(a)) a.todo = [['wait', a.sx / 420], ...(k === 'face1' ? face(a, 1) : [act(k, 1.4, { hop: k === 'joy' ? .8 : 0 })])]; };
+const ripple = () => { const k = pick(['joy', 'hi', 'face1']); for (const a of actors) if (calm(a)) a.todo = [['wait', a.sx / 420], ...(k === 'face1' ? face(a, 1) : [act(k, 1.4)])]; };
 // 회사 일이 한 바퀴 도는 이어달리기: 소식 → 발굴실 → 정규운용 → 금고
 let relay = false;
 const flying = [];
 const startRelay = () => {
   const [s, d, c, m] = ['스카우터', 'ㅅㄴㄹㅇ', 'ㅊㅊ', '현금'].map(n => byN[n]); if (![s, d, c, m].every(a => a && !a.busy && !a.hover)) return false; relay = true; for (const a of [s, d, c, m]) a.busy = T + 90;
   // 걸어가 건네는 대신 물건이 포물선을 그리며 날아간다
-  const pass = (a, b, item, t, u, next) => [['face', b], run(() => { a.hold = item; bubble(a, t); }), act('joy', 1, { hop: .6 }), run(() => { a.hold = null; flying.push({ k: item, a, b, t: 0, end: () => { b.hold = item; burst(...P(b.x, b.y, 170), 'spark', 12); b.todo = [['face', a], act('hi', 1), run(() => bubble(b, u)), act('act1', 1.8), ...next]; } }); }), act('hi', 1.3), ['turn', 1], run(() => { a.busy = 0; })];
-  s.todo = pass(s, d, 'letter', '새 소식이요!', '이거다!', [run(() => { d.bulb = 2.2; }), act('act2', 1.4), ...pass(d, c, 'idea', '기회 찾았어요!', '좋아, 검토!', [act('act2', 2), ...pass(c, m, 'stamp', '결정했어요!', '맡겨 주세요!', [run(() => { m.hold = null; burst(...P(3.5, .8, 60), 'coin', 22); }), act('joy', 2, { hop: .8 }), ['turn', 1], run(() => { m.busy = 0; relay = false; })])])]);
+  const pass = (a, b, item, t, u, next) => [['face', b], run(() => { a.hold = item; bubble(a, t); }), act('joy', 1), run(() => { a.hold = null; flying.push({ k: item, a, b, t: 0, end: () => { b.hold = item; burst(...P(b.x, b.y, 170), 'spark', 12); b.todo = [['face', a], act('hi', 1), run(() => bubble(b, u)), act('act1', 1.8), ...next]; } }); }), act('hi', 1.3), ['turn', 1], run(() => { a.busy = 0; })];
+  s.todo = pass(s, d, 'letter', '새 소식이요!', '이거다!', [run(() => { d.bulb = 2.2; }), act('act2', 1.4), ...pass(d, c, 'idea', '기회 찾았어요!', '좋아, 검토!', [act('act2', 2), ...pass(c, m, 'stamp', '결정했어요!', '맡겨 주세요!', [run(() => { m.hold = null; burst(...P(3.5, .8, 60), 'coin', 22); }), act('joy', 2), ['turn', 1], run(() => { m.busy = 0; relay = false; })])])]);
   return true;
 };
 // 나란히 선 사람끼리 마주 보고 이야기한다
 const chat = () => { const L = [...queue.slice(1).map((b, i) => [queue[i], b]), ...(lounge.length > 1 ? [[lounge[0], lounge[1]]] : [])].filter(p => p.every(a => !a.path && !a.busy && !a.hover && !a.todo.some(j => j[0] !== 'act'))); if (!L.length) return; const [a, b] = pick(L), t = pick([['떨려요!', '잘될 거예요'], ['안녕하세요!', '반가워요'], ['그거 들었어요?', '정말요?'], ['날씨 좋죠?', '최고예요!'], ['힘내요!', '같이 가요'], ['하이파이브!', '짝!']]), five = t[1] === '짝!'; a.busy = b.busy = T + 12; const end = q => [['turn', 1], run(() => { q.busy = 0; })]; a.todo = [['face', b], run(() => bubble(a, t[0], 1.9)), act('hi', 1.5), act('talk', 2.2), act(five ? 'joy' : 'act1', 1.6), ...end(a)]; b.todo = [['face', a], ['wait', 1.4], run(() => bubble(b, t[1], 1.9)), act('talk', 1.8), run(() => burst(...P((a.x + b.x) / 2, (a.y + b.y) / 2, 200), five ? 'spark' : 'heart', five ? 14 : 3)), act(five ? 'joy' : 'hi', 1.6), ...end(b)]; };
-let tChat = 3, party = 0; const cheer = () => { party = 4.6; const w = pick(['오늘도 행복한 척척증권!', '우리 모두 최고!', '함께라서 좋아요!']); banner = { t: w, a: 4.6 }; for (const a of actors) if (!a.path && a.todo.length < 2) a.todo.push(['wait', R(0, .7)], act('joy', R(2.4, 3.4), { hop: 1 })); for (let i = 0; i < 130; i++) parts.push({ k: 'conf', x: R(250, 1500), y: R(-260, 60), vx: R(-18, 18), vy: R(90, 170), a: R(5, 8), l: 8, c: pick(COL), r: R(0, 6), s: R(5, 9) }); };
+let tChat = 12, party = 0; const cheer = () => { party = 4.6; const w = pick(['오늘도 행복한 척척증권!', '우리 모두 최고!', '함께라서 좋아요!']); banner = { t: w, a: 4.6 }; for (const a of actors) if (!a.path && a.todo.length < 2) a.todo.push(['wait', R(0, .7)], act('joy', R(2.4, 3.4))); for (let i = 0; i < 130; i++) parts.push({ k: 'conf', x: R(250, 1500), y: R(-260, 60), vx: R(-18, 18), vy: R(90, 170), a: R(5, 8), l: 8, c: pick(COL), r: R(0, 6), s: R(5, 9) }); };
 
-let T = 0, tNext = 2, tRelay = 25, tCheer = 14, flash = 0, ping = 0, banner = null;
+let T = 0, tNext = 8, tRelay = 40, tCheer = 60, flash = 0, ping = 0, banner = null;
 // 장면 차례: 표정은 가장 또렷한 가운데 장면에서 잠깐 머문다
 const FACE = [0, 1, 2, 2, 3, 3, 3, 4, 5], seqOf = (k, c) => k.startsWith('face') && c.n === 6 ? FACE : Array.from({ length: c.n }, (_, i) => i);
-// 둥실둥실(사령관 2026-12-25 새벽: 걷지 말고 자기 자리 근처만 천천히 떠다니는 느낌). 발은 움직이지 않는다. 폭은 가구와 옆 사람에게 닿지 않는 만큼(칸 단위)
+// 평소에는 바닥에 붙어 서 있고, 가끔 자기 자리 근처로 천천히 옮길 때만 위아래로 살짝 통통거린다(사령관 2026-12-25 아침). 폭은 가구와 옆 사람에게 닿지 않는 만큼(칸 단위)
 const span = a => { if (a.hz) return .2; for (const q of [.48, .4, .3]) { let ok = true; for (let i = 0; i < 16 && ok; i++) { const x = a.hx + Math.cos(i * TAU / 16) * q, y = a.hy + Math.sin(i * TAU / 16) * q; if (!free(x, y) || actors.some(o => o !== a && hy(o.hx - x, o.hy - y) < 1.15)) ok = false; } if (ok) return q; } return .2; };
-for (const a of actors) { a.rad = span(a); a.fl = R(0, 60); a.w1 = R(.2, .27); a.w2 = R(.15, .21); a.w3 = R(1, 1.3); }
-const float = (a, dt) => { a.fl += dt * (a.hover ? .15 : 1); a.x = a.hx + Math.sin(a.fl * a.w1) * a.rad * .85; a.y = a.hy + Math.sin(a.fl * a.w2 + 1.3) * a.rad * .85; a.lift = 9 + Math.sin(a.fl * a.w3) * 5; };
+for (const a of actors) { a.rad = span(a); a.mv = R(4, 26); a.lift = 0; }
+const HOP = 6, SPEED = 15; // 통통거리는 높이, 1초에 옮기는 거리(화면 점)
+const move = a => { let x, y, n = 0; do { const t = R(0, TAU), q = a.rad * R(.5, 1); x = a.hx + Math.cos(t) * q; y = a.hy + Math.sin(t) * q; } while (hy(x - a.x, y - a.y) < a.rad * .7 && ++n < 20); const [u, v] = P(a.x, a.y), [p, q] = P(x, y), hops = Math.max(2, Math.round(hy(p - u, q - v) / SPEED / .55)); return ['move', 0, { x0: a.x, y0: a.y, x, y, hops, sec: hops * .55 }]; };
 const stepActor = (a, dt) => {
-  float(a, dt);
+  a.lift = 0;
   a.ct += dt; for (const k of ['sayT', 'bulb', 'notes', 'emoT']) if (a[k] > 0) a[k] -= dt;
-  if (a.hover) { a.want = 'hi'; a.hopAmp = .25; return; }
-  const j = a.todo[0]; a.hopAmp = 0;
-  if (!j) { a.want = 'idle'; a.idle -= dt; if (a.idle <= 0) { a.idle = R(.4, 1.6); a.todo.push(...idleActs(a)); } return; }
+  if (a.hover) { a.want = 'hi'; return; }
+  const j = a.todo[0]; a.mv -= dt;
+  if (!j) { a.want = 'idle'; a.idle -= dt; if (a.idle <= 0) { a.idle = R(10, 22); a.todo.push(...idleActs(a)); } else if (a.mv <= 0) { a.mv = R(14, 30); a.todo.push(move(a)); } return; }
   const done = () => { a.todo.splice(a.todo.indexOf(j), 1); j.s = 0; };
   switch (j[0]) {
     case 'run': done(); j[1](); break;
     case 'wait': a.want = 'idle'; if ((j[1] -= dt) <= 0) done(); break;
+    case 'move': { const m = j[2]; a.want = 'idle'; j[1] = Math.min(1, j[1] + dt / m.sec); a.x = m.x0 + (m.x - m.x0) * j[1]; a.y = m.y0 + (m.y - m.y0) * j[1]; a.lift = Math.abs(Math.sin(j[1] * m.hops * Math.PI)) * HOP; if (j[1] >= 1) { a.lift = 0; done(); } break; }
     case 'turn': a.flip = j[1]; done(); break;
     case 'face': { const [p] = P(a.x, a.y), [q] = P(j[1].x, j[1].y); a.flip = q >= p ? 1 : -1; done(); break; }
-    case 'act': a.want = j[1]; a.hopAmp = j[3].hop ?? 0; if (!j.s) { j.s = 1; a.ct = 0; a.acts[j[1]] = (a.acts[j[1]] ?? 0) + 1; const k = clipOf(a, j[1]), c = SPR[a.who]?.[k], len = c ? seqOf(k, c).length / (RATE[k] ?? 6) : 1; j[2] = len * Math.max(1, Math.round(j[2] * 1.3 / len)); } if ((j[2] -= dt) <= 0) done(); break; // 동작은 중간에 끊지 않고 마지막 장면까지 한다
+    case 'act': a.want = j[1]; if (!j.s) { j.s = 1; a.ct = 0; a.acts[j[1]] = (a.acts[j[1]] ?? 0) + 1; const k = clipOf(a, j[1]), c = SPR[a.who]?.[k], len = c ? seqOf(k, c).length / (RATE[k] ?? 6) : 1; j[2] = len * Math.max(1, Math.round(j[2] * 1.3 / len)); } if ((j[2] -= dt) <= 0) done(); break; // 동작은 중간에 끊지 않고 마지막 장면까지 한다
   }
 };
 const direct = dt => {
-  tNext -= dt; tChat -= dt; if (tChat <= 0) { chat(); tChat = R(5, 8); } tRelay -= dt; tCheer -= dt; if (party > 0) party -= dt;
+  tNext -= dt; tChat -= dt; if (tChat <= 0) { chat(); tChat = R(20, 32); } tRelay -= dt; tCheer -= dt; if (party > 0) party -= dt;
   for (const a of actors) if (a.busy && a.busy < T) { a.busy = 0; if (relay) relay = false; }
-  if (tRelay <= 0) tRelay = startRelay() ? 150 : 3;
-  if (tCheer <= 0) { cheer(); tCheer = R(38, 50); }
-  if (tNext <= 0) { rnd() < .22 ? ripple() : react(); tNext = R(3, 6); }
+  if (tRelay <= 0) tRelay = startRelay() ? 200 : 3;
+  if (tCheer <= 0) { cheer(); tCheer = R(110, 150); }
+  if (tNext <= 0) { rnd() < .22 ? ripple() : react(); tNext = R(16, 28); }
   for (let i = flying.length - 1; i >= 0; i--) { const q = flying[i]; q.t += dt / 1.7; if (q.t >= 1) { flying.splice(i, 1); q.end(); } }
 };
 
@@ -297,23 +299,22 @@ const drawFly = () => { for (const q of flying) { const [x0, y0] = P(q.a.x, q.a.
 const drawEmo = a => { if (!(a.emoT > 0)) return; const q = sm(cl((a.emo0 - a.emoT) * 6)) * cl(a.emoT * 4), k = a.emo, x = a.px - 56 * a.flip, y = a.py - 176 + Math.sin(T * 4) * 3; g.save(); g.translate(x, y); g.scale(q, q); el(0, 0, 19, 19, 'rgba(255,255,255,.94)'); g.strokeStyle = '#5b4a86'; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, 19, 0, TAU); g.stroke(); g.textAlign = 'center'; g.font = '900 25px "Malgun Gothic",sans-serif'; if (k === 'heart') heart(0, 1 + Math.sin(T * 7), 9.5, '#ff5f86'); else if (k === 'star') star(0, 0, 14 + Math.sin(T * 6) * 1.5, 1, '#ffb52e'); else if (k === 'sweat') { g.fillStyle = '#4fa9f0'; g.beginPath(); g.moveTo(0, -12); g.quadraticCurveTo(10, 3, 0, 10); g.quadraticCurveTo(-10, 3, 0, -12); g.fill(); } else if (k === 'z') { g.fillStyle = '#6d5cb0'; g.font = '900 17px sans-serif'; g.fillText('Zz', 0, 6); } else { g.fillStyle = k === '!' ? '#e0425e' : k === '?' ? '#3d78d8' : '#b04fc4'; g.fillText(k === 'note' ? '♪' : k, 0, 9); } g.restore(); };
 const drawActor = (a, dt) => {
   const o = SPR[a.who], [x, y] = P(a.x, a.y, a.z); if (!o) return; const k = clipOf(a, a.want ?? 'idle'), c = o[k]; if (!c) return; if (k !== a.clip) { a.clip = k; a.ct = 0; }
-  const Q1 = seqOf(k, c), f = Q1[Math.floor(a.ct * (c.fps ?? RATE[k] ?? 6)) % Q1.length];
-  const beat = a.ct * 1.5 + a.ph, up = a.hopAmp ? Math.abs(Math.sin(beat * Math.PI)) : 0; a.hop += ((k === 'joy' && c.u ? .25 : 1) * a.hopAmp * 30 * up - a.hop) * Math.min(1, dt * 22);
-  let bob = 0, rot = 0, sx = 1, sy = 1; { const q = Math.sin(T * 2.2 + a.ph); sy = 1 + q * .007; rot = Math.sin(T * 1.1 + a.ph) * .008; if (a.hopAmp) { sy *= 1 - .05 * (1 - up) ** 4; sx = 1 + .04 * (1 - up) ** 4; rot += Math.sin(beat * Math.PI) * .03 * a.hopAmp; } }
-  const h = 240 * (c.k ?? 1), w = h * c.w / c.h, up2 = a.hop + bob + a.lift; el(x, y + 2, 36 - up2 * .3, 13 - up2 * .12, 'rgba(42,31,74,.24)');
+  const Q1 = seqOf(k, c), fps = c.fps ?? RATE[k] ?? 6, rest = k === 'idle' && Q1.length > 1 ? Math.round(fps * (3 + a.ph / 4)) : 0, f = Q1[Math.floor(a.ct * fps) % (Q1.length + rest)] ?? Q1[0];
+  const sy = 1 + Math.sin(T * 1.6 + a.ph) * .005; // 숨쉬기. 발은 바닥에 붙어 있다
+  const h = 240 * (c.k ?? 1), w = h * c.w / c.h, up2 = a.lift; el(x, y + 2, 36 - up2 * .3, 13 - up2 * .12, 'rgba(42,31,74,.24)');
   a.turn = (a.turn ?? a.flip) + (a.flip - (a.turn ?? a.flip)) * Math.min(1, dt * 14); const tw = Math.abs(a.turn) < .12 ? .12 * (a.turn < 0 ? -1 : 1) : a.turn;
-  g.save(); g.translate(x, y - up2); g.rotate(rot); g.scale(tw * sx, sy); g.drawImage(c.i, f * c.w, 0, c.w, c.h, -w * c.fx, -h * c.fy, w, h); g.restore(); a.px = x; a.py = y - up2;
+  g.save(); g.translate(x, y - up2); g.scale(tw, sy); g.drawImage(c.i, f * c.w, 0, c.w, c.h, -w * c.fx, -h * c.fy, w, h); g.restore(); a.px = x; a.py = y - up2;
   if (a.hold) { const u = x + 34 * a.flip, v = y - up2 - 138 + Math.sin(T * 6) * 3; if (a.hold !== 'cup') item(a.hold, u, v); else { rr(u - 6, v - 7, 13, 14, 3, '#fff', '#c98a63', 1.6); const q = T % 1; g.globalAlpha = 1 - q; el(u, v - 12 - q * 14, 3 + q * 3, 4 + q * 3, '#fff'); g.globalAlpha = 1; if (!a.path && !a.todo.length) a.hold = null; } }
-  if (a.bulb > 0) { const q = Math.min(1, (1.8 - a.bulb) * 5), u = x + 46, v = y - 238; el(u, v, 24 * q, 24 * q, 'rgba(255,235,130,.35)'); el(u, v, 12 * q, 12 * q, '#ffe27a'); rr(u - 5, v + 9, 10, 7, 2, '#a8741c'); }
+  if (a.bulb > 0) { const q = cl((2.2 - a.bulb) * 5), u = x + 46, v = y - 238; el(u, v, 24 * q, 24 * q, 'rgba(255,235,130,.35)'); el(u, v, 12 * q, 12 * q, '#ffe27a'); rr(u - 5, v + 9, 10, 7, 2, '#a8741c'); }
   if (a.notes > 0 && rnd() < dt * 5) burst(x + R(-40, 40), y - 190, 'note', 1);
 };
 const drawSay = a => { if (!(a.sayT > 0)) return; const q = sm(cl((a.say0 - a.sayT) * 7)) * cl(a.sayT * 5); g.font = '700 17px "Malgun Gothic","Apple SD Gothic Neo",sans-serif'; const w = g.measureText(a.say).width + 22, s = a.px > W - 190 ? -1 : 1, x = a.px + s * 34, y = a.py - 122; g.save(); g.translate(x, y); g.scale(q, q); g.fillStyle = '#fff'; g.strokeStyle = '#5b4a86'; g.lineWidth = 2.4; g.beginPath(); g.roundRect(s > 0 ? 0 : -w, -30, w, 30, 12); g.fill(); g.stroke(); g.beginPath(); g.moveTo(s * 10, -2); g.lineTo(-s * 4, 11); g.lineTo(s * 24, -2); g.fill(); g.textAlign = 'center'; g.fillStyle = '#4a3b72'; g.fillText(a.say, s * w / 2, -9); g.restore(); };
 // 이름표: 시나리오는 사람을 따라가고 부서 이름표는 방에 남는다. 겹치면 서로 비켜난다
 const p0 = a => P(a.x, a.y, a.z);
-// 이름표: 대기줄은 발밑 카펫에 붙여 옆 사람 얼굴을 가리지 않게 하고, 나머지는 머리 위에서 함께 떠다닌다
+// 이름표: 대기줄은 발밑 카펫에 붙여 옆 사람 얼굴을 가리지 않게 하고, 나머지는 머리 위에서 함께 움직인다
 for (const a of queue) { const y = a.sy + 16 - a.box[1], p = a.lb.querySelector('path'); p.setAttribute('transform', `rotate(180 ${a.sx} ${a.box[1] + 29})`); a.lb.setAttribute('transform', `translate(0 ${y.toFixed(1)})`); a.under = 1; }
 const labels = () => {
-  for (const a of actors) { if (a.under) continue; const p = P(a.x, a.y, a.z), X = cl(p[0] - a.sx, 4 - a.box[0], W - 4 - a.box[0] - a.box[2]), t = `translate(${X.toFixed(1)} ${(p[1] - a.sy - (a.lift ?? 0) - (a.hop ?? 0) * .9).toFixed(1)})`; if (t !== a.lt) a.lb.setAttribute('transform', a.lt = t); }
+  for (const a of actors) { if (a.under) continue; const p = P(a.x, a.y, a.z), X = cl(p[0] - a.sx, 4 - a.box[0], W - 4 - a.box[0] - a.box[2]), t = `translate(${X.toFixed(1)} ${(p[1] - a.sy - a.lift).toFixed(1)})`; if (t !== a.lt) a.lb.setAttribute('transform', a.lt = t); }
   for (const a of actors) { const p = P(a.x, a.y, a.z), t = `translate(${Math.round(p[0] - a.sx)} ${Math.round(p[1] - a.sy)})`; if (t !== a.et) a.el.lastElementChild.setAttribute('transform', a.et = t); }
 };
 
@@ -344,8 +345,8 @@ const draw = dt => {
 let hot = null; for (const e of svg.querySelectorAll('#Lsign .sign')) { const b = e.getBBox(), on = () => { hot = [b.x, b.y, b.width, Math.min(b.height, 128)]; }, off = () => { hot = null; }; e.addEventListener('pointerenter', on); e.addEventListener('focus', on); e.addEventListener('pointerleave', off); e.addEventListener('blur', off); }
 
 // ───── 돌리기. 5분마다 새로 읽어도 하던 자리에서 이어 간다
-try { const s = JSON.parse(sessionStorage.life ?? 'null'); if (s && Date.now() - s.at < 2e4) { T = s.T; tRelay = s.r; tCheer = Math.max(4, s.c); for (const a of actors) if (s.f?.[a.n]) [a.fl, a.w1, a.w2, a.w3] = s.f[a.n]; } else queue.forEach((a, i) => { a.todo = [['wait', .4 + i * .35], act('hi', 1.8)]; }); delete sessionStorage.life; } catch { }
-addEventListener('pagehide', () => { try { sessionStorage.life = JSON.stringify({ at: Date.now(), T, r: tRelay, c: tCheer, f: Object.fromEntries(actors.map(a => [a.n, [a.fl, a.w1, a.w2, a.w3]])) }); } catch { } });
+try { const s = JSON.parse(sessionStorage.life ?? 'null'); if (s && Date.now() - s.at < 2e4) { T = s.T; tRelay = s.r; tCheer = Math.max(4, s.c); for (const a of actors) if (s.f?.[a.n]) [a.x, a.y] = s.f[a.n]; } else queue.forEach((a, i) => { a.todo = [['wait', .4 + i * .35], act('hi', 1.8)]; }); delete sessionStorage.life; } catch { }
+addEventListener('pagehide', () => { try { sessionStorage.life = JSON.stringify({ at: Date.now(), T, r: tRelay, c: tCheer, f: Object.fromEntries(actors.map(a => [a.n, [a.x, a.y]])) }); } catch { } });
 const step = dt => { T += dt; direct(dt); for (const a of actors) stepActor(a, dt); for (const p of pets) stepPet(p, dt); };
 // 화면이 버거우면(1.5초 평균이 초당 52장 아래) 그림 해상도를 한 단계씩 낮춘다
 let gs = 0, gn = 0, busyB = false; const gap = r => { if (r > 200 || busyB) return; gs += r; if (++gn < 80) return; const m = gs / gn; gs = gn = 0; if (m > 19 && S > .9) { cap = Math.max(.85, S * .78); busyB = true; build().finally(() => { busyB = false; }); } };
