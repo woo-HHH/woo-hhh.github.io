@@ -207,7 +207,8 @@ const direct = dt => {
 // ───── 알갱이
 const parts = [], COL = ['#ff7d96', '#ffd25e', '#5fe0c4', '#8fbcff', '#c9a4ff', '#ffa86b'];
 const burst = (x, y, k, n) => { for (let i = 0; i < n; i++) { const v = { spark: [70, 70, .9], coin: [60, 170, 1.6], heart: [16, 34, 1.7], puff: [26, 40, 1.8], note: [10, 30, 2] }[k]; parts.push({ k, x: x + R(-9, 9), y: y + R(-6, 6), vx: R(-v[0], v[0]), vy: k === 'coin' ? -R(90, v[1]) : k === 'spark' ? R(-v[1], v[1]) : -R(v[1] * .6, v[1] * 1.3), a: v[2] * R(.7, 1), l: v[2], c: k === 'coin' ? '#ffd25e' : k === 'heart' ? '#ff6f91' : pick(COL), s: R(.7, 1.3), r: R(0, 6), g: y + R(30, 60) }); } };
-const star = (x, y, r, a = 1, f = '#fff6c9') => { g.globalAlpha *= a; g.fillStyle = f; g.beginPath(); for (let i = 0; i < 8; i++) { const q = i % 2 ? r * .26 : r, t = i * TAU / 8; g.lineTo(x + Math.sin(t) * q, y - Math.cos(t) * q); } g.fill(); g.globalAlpha /= a || 1; };
+// 투명도는 곱했다 나눠 되돌리지 않고 처음 값을 기억했다가 돌려놓는다. 소수를 짧게 저장하는 브라우저에서는 나눈 값이 1을 살짝 넘어 무시되고, 그 뒤에 그리는 직원과 가구가 투명해지며 깜박였다(2026-12-25)
+const star = (x, y, r, a = 1, f = '#fff6c9') => { const ga = g.globalAlpha; g.globalAlpha = ga * cl(a); g.fillStyle = f; g.beginPath(); for (let i = 0; i < 8; i++) { const q = i % 2 ? r * .26 : r, t = i * TAU / 8; g.lineTo(x + Math.sin(t) * q, y - Math.cos(t) * q); } g.fill(); g.globalAlpha = ga; };
 const drawParts = dt => {
   for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.a -= dt; if (p.a <= 0 || p.y > H) { parts.splice(i, 1); continue; }
     if (p.k === 'coin') p.vy += 420 * dt; if (p.k === 'coin' && p.y > p.g && p.vy > 0) { p.vy *= -.45; p.vx *= .7; } if (p.k === 'spark') { p.vx *= 1 - 2 * dt; p.vy *= 1 - 2 * dt; }
